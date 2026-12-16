@@ -1,0 +1,11 @@
+{
+  "UI_optionscreen_binding_ProjectALife": "Project A-Life",
+  "UI_optionscreen_binding_ALife_OpenCreator": "Открыть конструктор A-Life",
+  "UI_optionscreen_binding_ALife_WorldStatus": "Открыть состояние мира A-Life",
+  "UI_optionscreen_binding_ALife_PeekDoor": "Выглянуть в дверь",
+  "UI_optionscreen_binding_ALife_TalkKey": "Поговорить с ближайшим человеком A-Life",
+  "UI_optionscreen_binding_ALife_AnswerStrip": "Открыть или закрыть панель ответов A-Life",
+  "UI_optionscreen_binding_ALife_Journal": "Открыть журнал A-Life",
+  "UI_optionscreen_binding_ALife_RecToggle": "Запись манёвров: начать или остановить",
+  "UI_optionscreen_binding_ALife_RecTag": "Запись манёвров: показать список тегов"
+}

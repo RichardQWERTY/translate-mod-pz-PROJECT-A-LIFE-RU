@@ -1,0 +1,30 @@
+# base mod (external dependency, not redistributed)
+ProjectALifeNPCs/
+ProjectALifeNPCs.zip
+
+# build output (packed by build/build.sh)
+dist/
+
+# old release archives
+ProjectALifeRU-1.0.0.zip
+*.zip
+!ProjectALifeRU-2.2.0.zip
+!ProjectALifeNPCs-RU-2.2.0.zip
+
+# python
+__pycache__/
+*.pyc
+
+# translation pipeline working data
+work/dlg/src/
+work/dlg/skel/
+work/dlg/out/
+work/dlg/out_before_lines/
+work/dlg/tmp/
+work/dlg/cache.jsonl
+work/dlg/ru_strings.json
+work/dlg/*.log
+work/out/
+work/qa/
+work/progress.log
+work/run_*.log

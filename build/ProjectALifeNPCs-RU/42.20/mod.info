@@ -1,0 +1,8 @@
+name=Project A-Life [RU]
+id=ProjectALifeNPCs_RU
+author=про
+modversion=2.2.0
+versionMin=42.21.0
+require=ProjectALifeNPCs
+loadModAfter=ProjectALifeNPCs
+description=Русский перевод Project A-Life: интерфейс и все диалоги NPC, 64 433 строки. Требует мод Project A-Life [ALIFE NPCS] 1.5.5 или новее и русский язык игры. Russian translation for Project A-Life: UI and all NPC dialogue.
