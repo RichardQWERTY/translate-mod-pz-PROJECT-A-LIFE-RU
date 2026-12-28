@@ -2,7 +2,7 @@
 import json
 import subprocess
 
-MODEL = {"providerID": "openai", "id": "gpt-6.3-astra"}
+MODEL = {"providerID": "deepseek", "id": "deepseek-flash"}
 
 
 def call_api(messages):
