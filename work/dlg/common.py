@@ -19,6 +19,11 @@ LUA_GLOBS = [
     "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_no_*.lua",
     "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDoLines_lines_*.lua",
     "42.20/media/lua/shared/ProjectALife/Talk/Trees/Data/ALifeTrees_*.lua",
+    "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_barks_talk_*.lua",
+    "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_barks_party_*.lua",
+    "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_barks_supply_*.lua",
+    "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_barks_task_*.lua",
+    "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_barks_greet_*.lua",
 ]
 LUA_FILES = [
     "42.20/media/lua/shared/ProjectALife/Talk/ALifeTalkQuestionRows.lua",
@@ -41,6 +46,7 @@ LUA_FILES = [
     "42.20/media/lua/shared/ProjectALife/Talk/ALifePartyRows.lua",
     "42.20/media/lua/shared/ProjectALife/Talk/ALifeHomeLeaveRows.lua",
     "42.20/media/lua/shared/ProjectALife/Talk/ALifeTalk6.lua",
+    "42.20/media/lua/shared/ProjectALife/Missions/ALifeTaskBoardText.lua",
 ]
 
 ALIFE_FILES = [

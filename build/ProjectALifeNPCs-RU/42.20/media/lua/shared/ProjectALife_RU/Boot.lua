@@ -1,8 +1,7 @@
 -- Project A-Life [RU] -- runtime localisation layer.
 --
 -- NOTE: this file is pure ASCII on purpose. PZ's Lua loader truncates non-ASCII
--- source characters, so every Russian string is fetched from the RU translation
--- table (Translate/RU/IG_UI.json) with getText().
+-- source characters. Read UTF-8 data independently of the server Translator.
 --
 -- Hooks:
 --   1) ProjectALife.VisitorText.adapters.reader -- overlays translated visitor
@@ -14,10 +13,44 @@
 --   5) ProjectALife.TalkTrees.riskOf (requirement hints).
 
 local MOD_ID = "ProjectALifeNPCs_RU"
+local dictionary
+local function loadDictionary()
+    if dictionary then return true end
+    local io = ProjectALife and ProjectALife.FileIO
+    local open = (io and io.modReader) or getModFileReader
+    if type(open) ~= "function" then return false end
+    local path = "alife_ru/dialogue.txt"
+    for _, id in ipairs({MOD_ID, "\\" .. MOD_ID}) do
+        for _, name in ipairs({path, "common/" .. path}) do
+            local ok, reader = pcall(open, id, name, false)
+            if ok and reader then
+                local data = {}
+                local complete = pcall(function()
+                    while true do
+                        local line = reader:readLine()
+                        if line == nil then break end
+                        local pos = string.find(line, "\t", 1, true)
+                        if not pos then error("invalid translation record") end
+                        data[string.sub(line, 1, pos - 1)] = string.sub(line, pos + 1)
+                    end
+                end)
+                pcall(function() reader:close() end)
+                if complete and data.IGUI_ALifeBoot_months then
+                    dictionary = data
+                    print("[ALIFE-RU] dialogue dictionary loaded")
+                    return true
+                end
+            end
+        end
+    end
+    print("[ALIFE-RU] cannot read dialogue dictionary; keeping original dialogue")
+    return false
+end
 
 -- B42 keeps mod translations in the TranslationString store: getTextOrNull()
 -- sees them, while plain getText() may return the key itself.  Try both.
 local function lookup(key)
+    if dictionary and dictionary[key] then return dictionary[key] end
     if type(getTextOrNull) == "function" then
         local ok, value = pcall(getTextOrNull, key)
         if ok and type(value) == "string" and value ~= "" and value ~= key then return value end
@@ -111,7 +144,7 @@ local function installTextReader()
     local function open(modId, path, create)
         local base = baseOpen(modId, path, create)
         if base == nil or type(base.readLine) ~= "function" then return base end
-        local name = string.match(path, "([^/]+)%.alife$") or "x"
+        local name = string.match(path, "([^/]+%.alife)$") or "x"
         local prefix = "IGUI_ALifeRU_overlay_" .. name .. "_"
         local no = 0
         local proxy = {}
@@ -141,7 +174,8 @@ local function installTextReader()
 end
 
 -- ------------------------------------------------------------------ speech tables
-local ADDRESS = {
+local function addressForms()
+    return {
     sir = L("IGUI_ALifeBoot_addr_sir"),
     mister = L("IGUI_ALifeBoot_addr_mister"),
     he = L("IGUI_ALifeBoot_addr_he"),
@@ -149,7 +183,8 @@ local ADDRESS = {
     his = L("IGUI_ALifeBoot_addr_his"),
     hers = L("IGUI_ALifeBoot_addr_hers"),
     himself = L("IGUI_ALifeBoot_addr_himself"),
-}
+    }
+end
 
 local function ruTime(hour)
     hour = tonumber(hour) or 12
@@ -185,7 +220,7 @@ local function installSpeech()
     local weekdays = L("IGUI_ALifeBoot_weekdays")
     local letters = L("IGUI_ALifeBoot_unit_letters")
 
-    Speech.addressForms = ADDRESS
+    Speech.addressForms = addressForms()
     Speech.names = names
     Speech.streets = streets
     Speech.months = L("IGUI_ALifeBoot_months")
@@ -246,6 +281,7 @@ local function installSpeech()
 
     function Speech.render(text, vars, shell, psex)
         if type(text) ~= "string" then return nil end
+        text = dictionary[text] or text
         vars = type(vars) == "table" and vars or {}
         text = Speech.gendered(text, Speech.sexCode(psex) or Speech.sexCode(vars.psex), shell)
         local sx, sy = nil, nil
@@ -331,7 +367,119 @@ local function installTreeRisk()
     return true
 end
 
+-- Translate values only. Keep identifiers, parser inputs and routing fields
+-- intact even when their spelling coincides with a short conversation option.
+local protected = {
+    id=true, topic=true, group=true, words=true, perk=true, kind=true,
+    patterns=true, keywords=true, order=true, ask=true, intent=true,
+    gate=true, need=true, effect=true, who=true, next=true, go=true,
+    after=true, jobPatterns=true, adapters=true, metrics=true, g=true,
+}
+local function translate(data, seen)
+    if type(data) ~= "table" or seen[data] then return end
+    seen[data] = true
+    for key, value in pairs(data) do
+        if not protected[key] then
+            if type(value) == "table" then
+                translate(value, seen)
+            elseif type(value) == "string" and dictionary[value] then
+                data[key] = dictionary[value]
+            end
+        end
+    end
+end
+
+local function installRows(owner)
+    if not owner or owner.ruRows or type(owner.rowsOf) ~= "function" then return end
+    local rowsOf = owner.rowsOf
+    owner.rowsOf = function(id)
+        local rows = rowsOf(id)
+        local seen = {}
+        for _, row in ipairs(rows) do translate(row[3], seen) end
+        return rows
+    end
+    owner.ruRows = true
+end
+
+local modules = {
+    "TalkTreesData", "FactionTalkData", "FactionTalkLines", "TalkQuestionRows",
+    "TalkOrderRows", "HomeLeaveRows", "PartyRows", "TalkWinterRows", "TalkGeneral",
+    "TalkRowLines", "Talk3React", "Talk4Ask", "Talk5Home", "Talk6", "Talk6Lines",
+    "TalkSituation", "TaskBoardText",
+}
+local function installDialogue(pal)
+    local seen = {}
+    for _, name in ipairs(modules) do translate(pal[name], seen) end
+    if pal.DialogueRoles then translate(pal.DialogueRoles.definitions, seen) end
+    if pal.TalkIntents then
+        translate(pal.TalkIntents.choices, seen)
+        translate(pal.TalkIntents.choiceVariants, seen)
+    end
+    local data = pal.DialogueData
+    if data then
+        installRows(data)
+        for _, field in ipairs({"replies", "yesPools", "noPools", "barks"}) do
+            translate(data[field], seen)
+        end
+    end
+    if pal.VisitorDoLines then
+        installRows(pal.VisitorDoLines)
+        translate(pal.VisitorDoLines.pools, seen)
+    end
+    local registry = pal.TreeRegistry
+    if registry then
+        translate(registry.trees, seen)
+        translate(registry.lines, seen)
+        if not registry.ruFetch and type(registry.fetch) == "function" then
+            local fetch = registry.fetch
+            registry.fetch = function(name, present)
+                local tree = fetch(name, present)
+                translate(tree, {})
+                return tree
+            end
+            registry.ruFetch = true
+        end
+    end
+end
+
+-- Some server replies are literals created inside functions after startup.
+local function localizePayload(payload)
+    if type(payload) ~= "table" then return end
+    for _, key in ipairs({"text", "label", "prompt", "hint", "message"}) do
+        local value = payload[key]
+        if type(value) == "string" and dictionary[value] then payload[key] = dictionary[value] end
+    end
+    for _, key in ipairs({"choices", "options"}) do
+        if type(payload[key]) == "table" then
+            for _, row in ipairs(payload[key]) do localizePayload(row) end
+        end
+    end
+end
+
+local function installSend(owner)
+    if not owner or owner.ruSend or type(owner.send) ~= "function" then return end
+    local send = owner.send
+    owner.send = function(player, command, payload)
+        localizePayload(payload)
+        return send(player, command, payload)
+    end
+    owner.ruSend = true
+end
+
 local function installAll()
+    if not ProjectALife or not loadDictionary() then return end
+    installDialogue(ProjectALife)
+    installSend(ProjectALife.TreeServer)
+    installSend(ProjectALife.AnswerChannel)
+    local talk = ProjectALife.Talk
+    if talk and not talk.ruReply and type(talk.choiceReply) == "function" then
+        local reply = talk.choiceReply
+        talk.choiceReply = function(player, payload)
+            localizePayload(payload)
+            return reply(player, payload)
+        end
+        talk.ruReply = true
+    end
     installTextReader()
     installSpeech()
     installDoLines()

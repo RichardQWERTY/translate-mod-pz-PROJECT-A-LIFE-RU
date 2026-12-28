@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
-"""Rebuild the translated dialogue files and the RU string table.
-
-Lua copies never contain Cyrillic literals: PZ's Lua loader truncates non-ASCII
-source characters, so every translated string is emitted as
-
-    getText("IGUI_ALifeRU_<id>")
-
-and the Russian text itself lives in Translate/RU/IG_UI.json (UTF-8, handled by
-the engine translation loader).  For .alife visitor files the mod's reader hook
-in Boot.lua overlays translated lines from the same JSON table by line number,
-so the .alife files themselves are not copied.
+"""Build the UTF-8 runtime dictionary and RU table. Lua is reconstructed
+only in memory for structural checks; no original scripts are shipped.
 
     python3 apply.py            # all files that have a complete out/*.json
     python3 apply.py --force     # also partial files (not recommended)
@@ -22,7 +13,7 @@ import re
 import sys
 
 from common import BASE, MOD_OUT, SKEL_DIR, SRC_DIR, lua_escape, key_of
-from check import verify_lua_structure
+from check import verify_lua_structure, DICT
 
 MARK = "\x00"
 GET_RE = re.compile(r'getText\("(IGUI_ALifeRU_[0-9a-f]+)"\)')
@@ -44,6 +35,7 @@ def main():
     ok = skipped = 0
     problems_total = 0
     ru_strings = {}
+    lines = {}
     alife_files = 0
     for src_path in sorted(glob.glob(os.path.join(SRC_DIR, "*.json"))):
         src = json.load(open(src_path, encoding="utf-8"))
@@ -126,6 +118,7 @@ def main():
                 return raw if raw is not None else m.group(0)
             k = key_for(rel, idx)
             ru_strings[k] = value
+            lines.setdefault(src_value(idx), value)
             used[k] = raw
             stats["translated"] += 1
             return '(getTextOrNull and getTextOrNull("%s") or getText("%s"))' % (k, k)
@@ -140,10 +133,6 @@ def main():
             print("FAIL %s: остались маркеры" % rel)
             problems_total += 1
             continue
-        ru_path = os.path.join(MOD_OUT, rel)
-        os.makedirs(os.path.dirname(ru_path), exist_ok=True)
-        with open(ru_path, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
         en_text = open(os.path.join(BASE, rel), encoding="utf-8", newline="").read()
         problems = verify_lua_structure(en_text, text, used)
         if problems:
@@ -155,6 +144,8 @@ def main():
             ok += 1
             print("OK   %s (%d переведено, %d как есть)" % (rel, stats["translated"], stats["kept"]))
 
+    if problems_total or skipped or not lines:
+        return 1
     # drop stale .alife copies (now served via overlay)
     visitors = os.path.join(MOD_OUT, "common/alife_runtime/visitors")
     if os.path.isdir(visitors):
@@ -171,6 +162,15 @@ def main():
         json.dump(dict(sorted(ru_strings.items())), f, ensure_ascii=False, indent=0)
     extra_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_ru.json")
     extra = json.load(open(extra_path, encoding="utf-8")) if os.path.exists(extra_path) else {}
+    lines.update({k: v for k, v in extra.items() if k.startswith(("IGUI_ALifeBoot_", "IGUI_ALifeName_"))})
+    lines.update({k: v for k, v in ru_strings.items() if k.startswith(PREFIX + "overlay_")})
+    os.makedirs(os.path.dirname(DICT), exist_ok=True)
+    with open(DICT + ".tmp", "w", encoding="utf-8") as f:
+        for key, value in sorted(lines.items()):
+            if not key or not value or re.search(r"[\r\n\t]", key + value):
+                raise ValueError(repr((key, value)))
+            f.write(key + "\t" + value + "\n")
+    os.replace(DICT + ".tmp", DICT)
     ru_json = json.load(open(RU_JSON, encoding="utf-8"))
     stale = [k for k in ru_json if k.startswith(PREFIX) or k.startswith("IGUI_ALifeBoot_") or k.startswith("IGUI_ALifeName_")]
     for k in stale:

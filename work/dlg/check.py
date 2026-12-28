@@ -6,9 +6,7 @@
 Checks:
   * every extracted string is translated (or equal to the source: keys/patterns);
   * every translated string passes line_issues (placeholders, latin letters, length);
-  * built Lua copies contain only getText("KEY") calls whose keys are in the RU
-    JSON table, and replacing them back with the English literals reproduces the
-    base mod's file byte for byte;
+  * the runtime dictionary covers extracted lines without shipping Lua copies;
   * .alife overlays change only line text, never structure.
 """
 import glob
@@ -23,6 +21,7 @@ from common import BASE, MOD_OUT, OUT_DIR, SRC_DIR, check_line, key_of, line_iss
 GET_RE = re.compile(r'\(getTextOrNull and getTextOrNull\("(IGUI_ALifeRU_[0-9a-f]+)"\) or getText\("[^"]+"\)\)')
 RU_STRINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ru_strings.json")
 PREFIX = "IGUI_ALifeRU_"
+DICT = os.path.join(MOD_OUT, "common", "alife_ru", "dialogue.txt")
 
 
 def key_for(rel, index):
@@ -55,7 +54,14 @@ def verify_lua_structure(en_text, ru_text, used):
 
 
 def main():
-    ru_strings = json.load(open(RU_STRINGS, encoding="utf-8")) if os.path.exists(RU_STRINGS) else {}
+    with open(os.path.join(MOD_OUT, "42.20/media/lua/shared/Translate/RU/IG_UI.json"), encoding="utf8") as f:
+        ru_strings = json.load(f)
+    with open(DICT, encoding="utf8") as f:
+        runtime = dict(line.rstrip("\n").split("\t") for line in f)
+    expected = {}
+    for k, v in ru_strings.items():
+        if k.startswith((PREFIX + "overlay_", "IGUI_ALifeBoot_", "IGUI_ALifeName_")) and runtime.get(k) != v:
+            raise ValueError(k)
     bad_files = 0
     bad_lines = 0
     missing_total = 0
@@ -115,23 +121,14 @@ def main():
             if changed != len(translated):
                 problems.append("alife overlay: строк %d, переведено %d" % (changed, len(translated)))
         else:
-            ru_path = os.path.join(MOD_OUT, rel)
-            if not os.path.exists(ru_path):
-                problems.append("нет файла в build/: " + rel)
-            else:
-                en_text = open(os.path.join(BASE, rel), encoding="utf-8", newline="").read()
-                ru_text = open(ru_path, encoding="utf-8", newline="").read()
-                used = {}
-                for idx in translated:
-                    raw = next(it.get("raw") for it in src["items"] if int(it["i"]) == idx)
-                    used[key_for(rel, idx)] = raw
-                problems.extend(verify_lua_structure(en_text, ru_text, used))
-                # keys must point at this item's translation in ru_strings
-                for idx, ru in translated.items():
-                    k = key_for(rel, idx)
-                    if ru_strings.get(k) != ru:
-                        problems.append("[%d] ru_strings расходится с out" % idx)
-                        break
+            if os.path.exists(os.path.join(MOD_OUT, rel)):
+                problems.append("копия Lua в build/: " + rel)
+            for item in src["items"]:
+                idx = int(item["i"])
+                if idx in translated:
+                    en, ru = item["s"], translated[idx]
+                    if runtime.get(en) != expected.setdefault(en, ru) or ru_strings.get(key_for(rel, idx)) != ru:
+                        problems.append("[%d] словарь расходится с out" % idx)
         if problems:
             bad_files += 1
             bad_lines += len(problems)

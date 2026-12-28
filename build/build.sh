@@ -9,8 +9,14 @@ MOD=ProjectALifeNPCs-RU
 WS=ProjectALifeRU
 DIST="$(cd .. && pwd)/dist"
 
-rm -rf "$DIST" pkg
+if find "$MOD" -type f \( -path '*/lua/*/ProjectALife/*' -o -name '*_Debug.lua' \) | grep -q .; then
+    echo "В сборке найдены Lua-копии оригинала или отладочные файлы" >&2
+    exit 1
+fi
+test -s "$MOD/common/alife_ru/dialogue.txt"
+rm -rf pkg
 mkdir -p "$DIST" "pkg/$WS/Contents/mods"
+rm -f "$DIST/$MOD.zip" "$DIST/$WS.zip"
 
 # 1. мод: mod.info + перевод + poster
 cp -r "$MOD" "pkg/$MOD"

@@ -569,5 +569,14 @@
  "IGUI_AlifeUI_1af064f318e9e1b4": "у тебя есть",
  "IGUI_AlifeUI_1af8bf671aee80fa": "ты",
  "IGUI_AlifeUI_3e65b87415b3f1ed": "твой друг",
- "IGUI_AlifeUI_5fab151e27606288": "{stat} {need} нужно, у тебя {have}"
+ "IGUI_AlifeUI_5fab151e27606288": "{stat} {need} нужно, у тебя {have}",
+ "IGUI_AlifeUI_7c86f8b35bc59c3d": "Инфо",
+ "IGUI_AlifeUI_0e2f37f737bdb1c2": "Торговля",
+ "IGUI_AlifeUI_0e26330d357b44bc": "Задания",
+ "IGUI_AlifeUI_0d4f20db635e1a76": "Привет",
+ "IGUI_AlifeUI_3c68dbb50ecffc53": "Ты настроен мирно?",
+ "IGUI_AlifeUI_5962d6d23832d17f": "Опусти оружие",
+ "IGUI_AlifeUI_28abb9cd19dbcaf1": "Просто прохожу мимо",
+ "IGUI_ALifeBoot_hint_rep": "РЕП %d",
+ "IGUI_ALifeBoot_hint_badge": "ЗНАЧОК"
 }
