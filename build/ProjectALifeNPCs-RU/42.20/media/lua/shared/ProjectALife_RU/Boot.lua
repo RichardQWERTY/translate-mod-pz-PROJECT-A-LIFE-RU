@@ -14,12 +14,11 @@
 
 local MOD_ID = "ProjectALifeNPCs_RU"
 local dictionary
-local function loadDictionary()
-    if dictionary then return true end
+local broadcasts
+local function readDictionary(path)
     local io = ProjectALife and ProjectALife.FileIO
     local open = (io and io.modReader) or getModFileReader
     if type(open) ~= "function" then return false end
-    local path = "alife_ru/dialogue.txt"
     for _, id in ipairs({MOD_ID, "\\" .. MOD_ID}) do
         for _, name in ipairs({path, "common/" .. path}) do
             local ok, reader = pcall(open, id, name, false)
@@ -35,16 +34,22 @@ local function loadDictionary()
                     end
                 end)
                 pcall(function() reader:close() end)
-                if complete and data.IGUI_ALifeBoot_months then
-                    dictionary = data
-                    print("[ALIFE-RU] dialogue dictionary loaded")
-                    return true
-                end
+                if complete then return data end
             end
         end
     end
-    print("[ALIFE-RU] cannot read dialogue dictionary; keeping original dialogue")
+    print("[ALIFE-RU] cannot read " .. path)
     return false
+end
+
+local function loadDictionary()
+    if dictionary then return true end
+    local data = readDictionary("alife_ru/dialogue.txt")
+    if not data or not data.IGUI_ALifeBoot_months then return false end
+    dictionary = data
+    broadcasts = readDictionary("alife_ru/broadcasts.txt") or {}
+    print("[ALIFE-RU] dialogue dictionary loaded")
+    return true
 end
 
 -- B42 keeps mod translations in the TranslationString store: getTextOrNull()
@@ -408,11 +413,45 @@ local function translate(data, seen)
     end
 end
 
+-- Each raw list alternates speaker and text. NPC speakers are numeric IDs.
+-- Match both the position and the original text to tolerate mod updates.
+local function translateExchange(id, raw, ready, radio)
+    if type(id) ~= "string" then return end
+    local prefix = (radio and "r:" or "s:") .. id .. ":"
+    if type(raw) == "table" then
+        for i = 2, #raw, 2 do
+            if type(raw[i]) == "string" then
+                local key = prefix .. tostring(math.floor(i / 2)) .. ":" .. raw[i]
+                raw[i] = broadcasts[key] or raw[i]
+            end
+            if radio and type(raw[i-1]) == "string" then
+                raw[i-1] = broadcasts["p:" .. raw[i-1]] or raw[i-1]
+            end
+        end
+    elseif type(ready) == "table" then
+        for i, line in ipairs(ready) do
+            if type(line) == "table" and type(line.t) == "string" then
+                line.t = broadcasts[prefix .. tostring(i) .. ":" .. line.t] or line.t
+                if radio and type(line.sp) == "string" then
+                    line.sp = broadcasts["p:" .. line.sp] or line.sp
+                end
+            end
+        end
+    end
+end
+
 local function installRows(owner)
     if not owner or owner.ruRows or type(owner.rowsOf) ~= "function" then return end
     local rowsOf = owner.rowsOf
     owner.rowsOf = function(id)
         local rows = rowsOf(id)
+        if type(id) == "string" and (string.match(id, "^radio_") or string.find(id, "scenes_", 1, true)) then
+            local radio = string.match(id, "^radio_") ~= nil
+            for _, row in ipairs(rows) do
+                translateExchange(row[1], row[radio and 8 or 5], nil, radio)
+            end
+            return rows
+        end
         -- The original guard tests weapon words and fragment length before
         -- choosing a bark. Keep its input in English until Speech.render.
         if type(id) == "string" and dictionary["combat-shard:" .. id] then return rows end
@@ -440,6 +479,15 @@ local function installDialogue(pal)
     local data = pal.DialogueData
     if data then
         installRows(data)
+        for _, group in ipairs({"segments", "scenes"}) do
+            local radio = group == "segments"
+            for _, entry in ipairs(data[group] or {}) do
+                -- Avoid forcing A-Life to materialise its lazy lists.
+                local ready = nil
+                if not entry.raw then ready = entry[radio and "lines" or "turns"] end
+                translateExchange(entry.id, entry.raw, ready, radio)
+            end
+        end
         for _, field in ipairs({"replies", "yesPools", "noPools"}) do
             translate(data[field], seen)
         end

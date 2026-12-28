@@ -4,7 +4,7 @@
 Design:
   * source files: ProjectALifeNPCs/42.20/media/lua/shared/Translate/EN/*.json
   * entries are split into chunks by character budget
-  * every chunk is translated by an LLM (OpenAI-compatible API) into a JSON object
+  * every chunk is translated by Astra via OpenCode into a JSON object
   * each chunk result is cached on disk (work/out/<file>.<idx>.json) so the run is resumable
   * strict validation: keys, placeholders, non-empty values
 """
@@ -15,8 +15,7 @@ import re
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
+from dlg.astra import call_api
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EN_DIR = os.path.join(ROOT, "ProjectALifeNPCs/42.20/media/lua/shared/Translate/EN")
@@ -27,14 +26,6 @@ LOG = os.path.join(WORK, "progress.log")
 BUDGET = int(os.environ.get("BUDGET", "4500"))
 MAX_ENTRIES = int(os.environ.get("MAX_ENTRIES", "80"))
 CONC = int(os.environ.get("CONC", "8"))
-MODEL = os.environ.get("MODEL", "deepseek-chat")
-BASE_URL = os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
-API_KEY = os.environ.get("API_KEY", "")
-
-if not API_KEY:
-    auth = json.load(open(os.path.expanduser("~/.local/share/opencode/auth.json")))
-    node = auth.get("sber") if "127.0.0.1" in BASE_URL else auth.get("deepseek")
-    API_KEY = node["key"]
 
 GLOSSARY = open(os.path.join(WORK, "glossary.md"), encoding="utf-8").read()
 
@@ -82,40 +73,6 @@ def build_chunks(entries):
     if cur:
         chunks.append(cur)
     return chunks
-
-
-def call_api(messages, temperature=0.15):
-    body = json.dumps(
-        {
-            "model": MODEL,
-            "messages": messages,
-            "temperature": temperature,
-            "response_format": {"type": "json_object"},
-            "max_tokens": 8000,
-        }
-    ).encode()
-    req = urllib.request.Request(
-        BASE_URL.rstrip("/") + "/chat/completions",
-        data=body,
-        headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
-    )
-    last = None
-    for attempt in range(6):
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                data = json.loads(r.read())
-            return data["choices"][0]["message"]["content"]
-        except urllib.error.HTTPError as e:
-            msg = e.read().decode("utf-8", "replace")[:300]
-            last = f"HTTP {e.code}: {msg}"
-            if e.code in (429, 500, 502, 503, 504):
-                time.sleep(3 * (attempt + 1))
-                continue
-            raise RuntimeError(last)
-        except Exception as e:  # noqa: BLE001
-            last = str(e)
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(last)
 
 
 def translate_chunk(src):

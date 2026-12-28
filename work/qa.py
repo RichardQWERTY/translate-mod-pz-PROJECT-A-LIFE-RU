@@ -10,8 +10,7 @@ import re
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
+from dlg.astra import call_api
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EN_DIR = os.path.join(ROOT, "ProjectALifeNPCs/42.20/media/lua/shared/Translate/EN")
@@ -22,13 +21,6 @@ LOG = os.path.join(ROOT, "work/qa.log")
 BUDGET = int(os.environ.get("BUDGET", "3000"))
 MAX_ENTRIES = int(os.environ.get("MAX_ENTRIES", "45"))
 CONC = int(os.environ.get("CONC", "8"))
-MODEL = os.environ.get("MODEL", "deepseek-chat")
-BASE_URL = os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
-API_KEY = os.environ.get("API_KEY", "")
-
-if not API_KEY:
-    auth = json.load(open(os.path.expanduser("~/.local/share/opencode/auth.json")))
-    API_KEY = auth["deepseek"]["key"]
 
 GLOSSARY = open(os.path.join(ROOT, "work/glossary.md"), encoding="utf-8").read()
 
@@ -55,38 +47,6 @@ SYSTEM = f"""Ты редактор русской локализации мод�
 """
 
 PH = re.compile(r"\{[A-Za-z0-9_]+\}|%[0-9]*[sd]|\\n|\\t|<[^>]{1,40}>")
-
-
-def call_api(messages):
-    body = json.dumps(
-        {
-            "model": MODEL,
-            "messages": messages,
-            "temperature": 0.1,
-            "response_format": {"type": "json_object"},
-            "max_tokens": 8000,
-        }
-    ).encode()
-    req = urllib.request.Request(
-        BASE_URL.rstrip("/") + "/chat/completions",
-        data=body,
-        headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
-    )
-    last = None
-    for attempt in range(6):
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                return json.loads(r.read())["choices"][0]["message"]["content"]
-        except urllib.error.HTTPError as e:
-            last = f"HTTP {e.code}"
-            if e.code in (429, 500, 502, 503, 504):
-                time.sleep(3 * (attempt + 1))
-                continue
-            raise RuntimeError(last + " " + e.read().decode("utf-8", "replace")[:200])
-        except Exception as e:  # noqa: BLE001
-            last = str(e)
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(last)
 
 
 def chunks_of(pairs):

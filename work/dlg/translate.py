@@ -18,23 +18,14 @@ import os
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
+from astra import call_api
 
 from common import CACHE as CACHE_PATH
 from common import OUT_DIR, SRC_DIR, check_line, key_of, placeholder_set
 
-MODEL = os.environ.get("MODEL", "deepseek-chat")
-BASE_URL = os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
-API_KEY = os.environ.get("API_KEY", "")
-CONC = int(os.environ.get("CONC", "8"))
+CONC = int(os.environ.get("CONC", "4"))
 BATCH_CHARS = int(os.environ.get("BATCH_CHARS", "1300"))
 BATCH_MAX = int(os.environ.get("BATCH_MAX", "40"))
-
-if not API_KEY:
-    auth = json.load(open(os.path.expanduser("~/.local/share/opencode/auth.json")))
-    node = auth.get("sber") if "127.0.0.1" in BASE_URL else auth.get("deepseek")
-    API_KEY = node["key"]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GLOSSARY = open(os.path.join(HERE, "glossary_dlg.md"), encoding="utf-8").read()
@@ -104,38 +95,6 @@ def append_cache(rows):
 
 
 # ---------------------------------------------------------------- api
-def call_api(messages, temperature=0.4):
-    body = json.dumps({
-        "model": MODEL,
-        "messages": messages,
-        "temperature": temperature,
-        "response_format": {"type": "json_object"},
-        "max_tokens": 8000,
-    }).encode()
-    req = urllib.request.Request(
-        BASE_URL.rstrip("/") + "/chat/completions",
-        data=body,
-        headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
-    )
-    last = None
-    for attempt in range(6):
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                data = json.loads(r.read())
-            return data["choices"][0]["message"]["content"]
-        except urllib.error.HTTPError as e:
-            msg = e.read().decode("utf-8", "replace")[:300]
-            last = f"HTTP {e.code}: {msg}"
-            if e.code in (429, 500, 502, 503, 504):
-                time.sleep(3 * (attempt + 1))
-                continue
-            raise RuntimeError(last)
-        except Exception as e:  # noqa: BLE001
-            last = str(e)
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(last)
-
-
 def parse_reply(raw):
     data = json.loads(raw)
     out = {}
