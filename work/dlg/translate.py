@@ -155,7 +155,7 @@ def translate_batch_from_raw(raw):
 
 def translate_batch(items, retry_note=None):
     """items: list of {"i", "g", "s"}. Returns {i: ru}."""
-    user = json.dumps([{"i": it["i"], "g": it.get("g", ""), "s": it["s"]} for it in items],
+    user = json.dumps([{"i": it["i"], "g": it.get("gate", it.get("g", "")), "s": it["s"]} for it in items],
                       ensure_ascii=False, indent=1)
     if retry_note:
         user = retry_note + "\n\n" + user
@@ -274,7 +274,9 @@ def main():
     files = sorted(glob.glob(os.path.join(SRC_DIR, "*.json")))
     if args:
         picked = [p for p in files if any(a in os.path.basename(p) for a in args)]
-        files = picked or files
+        if not picked:
+            raise SystemExit("No matching dialogue files")
+        files = picked
     if limit:
         files = files[:limit]
     jobs = build_jobs(files)

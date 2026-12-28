@@ -12,8 +12,28 @@ SKEL_DIR = os.path.join(WORK, "skel")
 OUT_DIR = os.path.join(WORK, "out")
 CACHE = os.path.join(WORK, "cache.jsonl")
 
-# --- dialogue sources (player conversations only) -------------------------
+# --- dialogue sources -----------------------------------------------------
+COMBAT_SHARDS = (
+    "barks_aimed", "barks_ally", "barks_combat", "barks_contact", "barks_hit",
+    "barks_horde", "barks_injured", "barks_mate", "barks_reload", "barks_zombie",
+    "crew_barks", "war_late_barks_misc",
+)
+MIXED_SHARDS = ("barks_misc", "followb_barks", "barks_heard")
+COMBAT_EVENTS = set("""
+    HURT COMBAT_ATTACK RELOAD OUT_OF_AMMO LOW_AMMO WEAPON_JAM MELEE_ENGAGE TAKING_COVER
+    UNDER_FIRE SUPPRESSED ALLY_HIT ALLY_DOWN LEADER_DOWN CONTACT_HOSTILE CONTACT_INFECTED
+    FALL_BACK RETREAT PLEAD SURRENDER KILL_CONFIRMED HIT_CONFIRMED AFTER_FIGHT MEDIC_HELP
+    AIMED_AT LEAVING_COVER ADVANCE STACK_UP BREACH BREACH_FAILED AMBUSH_READY AREA_OVERRUN
+    RAID_RETREAT RAID_START WEAPON_SWITCH GRABBED KNOCKED_DOWN INFECTED_DOWN STEADY
+    SUPPRESS_FIRE FLANK_COMPLETE FLANK_START LOST_TARGET WARN_BEFORE_ATTACK MULTIPLE_CONTACTS
+    CLOSE_CONTACT HEARD_GUNSHOT HORDE_SPOTTED AREA_CLEAR ASK_AMMO BITE_AVOIDED BUILDING_SECURED
+    COMBAT_END COVER_ME CRAWLER_SPOTTED FRIENDLY_FIRE GUN_FEAR HOLD_POSITION HOUSE_INFESTED
+    NEAR_MISS REGROUP ROOM_CLEAR SPREAD_OUT SUPPORT_CALL WARNING_LOWER_WEAPON WARNING_STOP
+    WOUNDED_HELP
+""".split())
 LUA_GLOBS = [
+    *[f"42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_{name}_*.lua"
+      for name in COMBAT_SHARDS + MIXED_SHARDS],
     "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_replies_*.lua",
     "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_yes_*.lua",
     "42.20/media/lua/shared/ProjectALife/Talk/Data/ALifeDialogue_no_*.lua",

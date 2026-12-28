@@ -70,6 +70,13 @@ def main():
             continue
         data = json.load(open(os.path.join(SRC_DIR, path), encoding="utf-8"))
         srcs[data["rel"]] = (data, os.path.join(OUT_DIR, path))
+    with open(os.path.join(os.path.dirname(__file__), "combat_fixes.json"), encoding="utf8") as f:
+        combat = json.load(f)
+    for rel, (data, _) in srcs.items():
+        if data["kind"] == "combat":
+            for item in data["items"]:
+                if item["s"] in combat:
+                    FIXES[rel, item["i"]] = combat[item["s"]]
     applied = 0
     for (rel, index), ru in FIXES.items():
         data, out_path = srcs[rel]

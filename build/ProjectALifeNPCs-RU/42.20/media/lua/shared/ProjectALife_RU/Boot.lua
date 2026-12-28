@@ -207,6 +207,11 @@ local function ruDate(clock)
     return day .. " " .. (months[month] or july)
 end
 
+local function combatLine(text)
+    if type(text) ~= "string" then return text end
+    return dictionary["combat:" .. text] or text
+end
+
 local function installSpeech()
     local PAL = ProjectALife
     if type(PAL) ~= "table" then return false end
@@ -281,6 +286,7 @@ local function installSpeech()
 
     function Speech.render(text, vars, shell, psex)
         if type(text) ~= "string" then return nil end
+        text = combatLine(text)
         text = dictionary[text] or text
         vars = type(vars) == "table" and vars or {}
         text = Speech.gendered(text, Speech.sexCode(psex) or Speech.sexCode(vars.psex), shell)
@@ -301,6 +307,19 @@ local function installSpeech()
         return Speech.guard().strip(rendered)
     end
 
+    -- corpusCaption can return these fragments without calling render.
+    local fallback = Speech.combatFallback
+    if type(fallback) == "function" then
+        Speech.combatFallback = function(event)
+            return combatLine(fallback(event))
+        end
+    end
+    local injury = Speech.injuryLine
+    if type(injury) == "function" then
+        Speech.injuryLine = function(shell, event, reason)
+            return combatLine(injury(shell, event, reason))
+        end
+    end
     Speech.ruInstalled = true
     return true
 end
@@ -394,6 +413,9 @@ local function installRows(owner)
     local rowsOf = owner.rowsOf
     owner.rowsOf = function(id)
         local rows = rowsOf(id)
+        -- The original guard tests weapon words and fragment length before
+        -- choosing a bark. Keep its input in English until Speech.render.
+        if type(id) == "string" and dictionary["combat-shard:" .. id] then return rows end
         local seen = {}
         for _, row in ipairs(rows) do translate(row[3], seen) end
         return rows
@@ -418,8 +440,16 @@ local function installDialogue(pal)
     local data = pal.DialogueData
     if data then
         installRows(data)
-        for _, field in ipairs({"replies", "yesPools", "noPools", "barks"}) do
+        for _, field in ipairs({"replies", "yesPools", "noPools"}) do
             translate(data[field], seen)
+        end
+    end
+    if pal.VoiceTextFallback then
+        for _, field in ipairs({"lines", "categories"}) do
+            local lines = pal.VoiceTextFallback[field]
+            if type(lines) == "table" then
+                for key, text in pairs(lines) do lines[key] = combatLine(text) end
+            end
         end
     end
     if pal.VisitorDoLines then

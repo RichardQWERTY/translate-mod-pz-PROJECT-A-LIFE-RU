@@ -15,8 +15,9 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
-from common import BASE, MOD_OUT, OUT_DIR, SRC_DIR, check_line, key_of, line_issues
+from common import BASE, MOD_OUT, OUT_DIR, SRC_DIR, PH_RE, key_of, line_issues
 
 GET_RE = re.compile(r'\(getTextOrNull and getTextOrNull\("(IGUI_ALifeRU_[0-9a-f]+)"\) or getText\("[^"]+"\)\)')
 RU_STRINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ru_strings.json")
@@ -79,7 +80,7 @@ def main():
         tr = {int(k): v for k, v in json.load(open(out_path, encoding="utf-8")).items()}
         problems = []
         translated = {}
-        explicit_ok = 0
+        kind = src["kind"]
         for it in src["items"]:
             idx = int(it["i"])
             ru = tr.get(idx)
@@ -88,12 +89,20 @@ def main():
                 missing_total += 1
                 continue
             if ru == it["s"]:
+                if kind == "combat":
+                    problems.append("[%d] боевая реплика осталась на английском" % idx)
                 continue  # untouched by design
             issues = line_issues(it["s"], ru)
+            if kind == "combat":
+                def tokens(text):
+                    return Counter("{g:}" if t.startswith("{g:") else t for t in PH_RE.findall(text))
+                if tokens(it["s"]) != tokens(ru):
+                    issues.append("изменилось количество подстановок")
+                if any(t.count("|") != 1 for t in PH_RE.findall(ru) if t.startswith("{g:")):
+                    issues.append("неверный выбор по полу")
             if issues:
                 problems.append("[%d] %s :: %r" % (idx, "; ".join(issues), it["s"][:60]))
             translated[idx] = ru
-        kind = src["kind"]
         if kind == "alife":
             # verify overlay
             en_text = open(os.path.join(BASE, rel), encoding="utf-8", newline="").read()
@@ -127,6 +136,8 @@ def main():
                 idx = int(item["i"])
                 if idx in translated:
                     en, ru = item["s"], translated[idx]
+                    if kind == "combat":
+                        en = "combat:" + en
                     if runtime.get(en) != expected.setdefault(en, ru) or ru_strings.get(key_for(rel, idx)) != ru:
                         problems.append("[%d] словарь расходится с out" % idx)
         if problems:

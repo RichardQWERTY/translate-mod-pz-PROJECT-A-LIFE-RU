@@ -52,6 +52,9 @@ def main():
             continue
         skel = open(os.path.join(SKEL_DIR, key + ".txt"), encoding="utf-8", newline="").read()
         kind = src["kind"]
+        if kind == "combat":
+            shard = os.path.basename(rel).removeprefix("ALifeDialogue_").removesuffix(".lua")
+            lines["combat-shard:" + shard] = "1"
         raws = {int(it["i"]): it.get("raw") for it in src["items"]}
         if any(v is None for v in raws.values()):
             # old src without "raw": rebuild literal from the value
@@ -118,7 +121,8 @@ def main():
                 return raw if raw is not None else m.group(0)
             k = key_for(rel, idx)
             ru_strings[k] = value
-            lines.setdefault(src_value(idx), value)
+            prefix = "combat:" if kind == "combat" else ""
+            lines.setdefault(prefix + src_value(idx), value)
             used[k] = raw
             stats["translated"] += 1
             return '(getTextOrNull and getTextOrNull("%s") or getText("%s"))' % (k, k)
@@ -164,6 +168,9 @@ def main():
     extra = json.load(open(extra_path, encoding="utf-8")) if os.path.exists(extra_path) else {}
     lines.update({k: v for k, v in extra.items() if k.startswith(("IGUI_ALifeBoot_", "IGUI_ALifeName_"))})
     lines.update({k: v for k, v in ru_strings.items() if k.startswith(PREFIX + "overlay_")})
+    with open(os.path.join(os.path.dirname(__file__), "combat_fallback.json"), encoding="utf8") as f:
+        for source, value in json.load(f).items():
+            lines.setdefault("combat:" + source, value)
     os.makedirs(os.path.dirname(DICT), exist_ok=True)
     with open(DICT + ".tmp", "w", encoding="utf-8") as f:
         for key, value in sorted(lines.items()):

@@ -14,11 +14,36 @@ import os
 import re
 import sys
 
-from common import (BASE, GATE_RE, ID_RE, LUA_KEY_FIELDS, SERVER_SENT_FILES, SKEL_DIR, SRC_DIR,
+from common import (BASE, COMBAT_EVENTS, COMBAT_SHARDS, MIXED_SHARDS, GATE_RE, ID_RE, LUA_KEY_FIELDS, SERVER_SENT_FILES, SKEL_DIR, SRC_DIR,
                     alife_is_text, is_code, is_meta, is_server_sentence, key_of, rel_of, scan_lua,
                     sources)
 
 MARK = "\x00"
+
+COMBAT_ROW = re.compile(r'^\{"([^"]+)","([^"]*)",\{((?:"(?:[^"\\]|\\.)*",?)+)\}', re.M)
+
+
+def combat_entries(rel, src, mixed=False):
+    """Only row[3] is spoken. Uppercase cries like STOP are valid lines too."""
+    items, parts, raws = [], [], []
+    last = 0
+    rows = list(COMBAT_ROW.finditer(src))
+    if not rows or len(rows) != len(re.findall(r'^\{"', src, re.M)):
+        raise ValueError(f"Unknown combat row format: {rel}")
+    for row in rows:
+        event, gate, texts = row.groups()
+        if mixed and event not in COMBAT_EVENTS:
+            continue
+        for start, end, _, value in scan_lua(texts):
+            start += row.start(3)
+            end += row.start(3)
+            idx = len(items)
+            parts.extend((src[last:start], f"{MARK}{idx}{MARK}"))
+            raws.append(src[start:end])
+            items.append({"i": idx, "gate": f"{event} {gate}".strip(), "s": value, "raw": raws[-1]})
+            last = end
+    parts.append(src[last:])
+    return items, "".join(parts), raws
 
 
 def lua_entries(rel, src):
@@ -227,7 +252,11 @@ def main():
         is_tree = rel.startswith("42.20/media/lua/shared/ProjectALife/Talk/Trees/Data/")
         kind = "alife" if rel.endswith(".alife") else ("tree" if is_tree else "lua")
         fields = LUA_KEY_FIELDS.get(os.path.basename(path))
-        if is_tree:
+        shard = os.path.basename(path).removeprefix("ALifeDialogue_").rsplit("_", 1)[0]
+        if shard in COMBAT_SHARDS + MIXED_SHARDS:
+            kind = "combat"
+            items, skel, raws = combat_entries(rel, src, shard in MIXED_SHARDS)
+        elif is_tree:
             items, skel, raws = tree_entries(rel, src)
         elif rel.split("42.20/media/lua/")[-1] in SERVER_SENT_FILES:
             items, skel, raws = sentence_entries(rel, src)
