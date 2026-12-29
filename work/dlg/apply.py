@@ -20,6 +20,7 @@ GET_RE = re.compile(r'getText\("(IGUI_ALifeRU_[0-9a-f]+)"\)')
 RU_JSON = os.path.join(MOD_OUT, "42.20/media/lua/shared/Translate/RU/IG_UI.json")
 RU_STRINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ru_strings.json")
 PREFIX = "IGUI_ALifeRU_"
+TAB_LABELS = {"tab:Info": "Инфо", "tab:Trade": "Торговля", "tab:Tasks": "Задания"}
 
 
 def key_for(rel, index):
@@ -28,6 +29,22 @@ def key_for(rel, index):
 
 def alife_key(rel, lineno):
     return PREFIX + "overlay_" + os.path.basename(rel) + "_" + str(int(lineno))
+
+
+def write_ui_fallbacks(ru_json):
+    # A-Life hashes UI labels using the case-sensitive prefix ALifeUI.
+    for key, value in list(ru_json.items()):
+        if key.startswith("IGUI_AlifeUI_"):
+            ru_json.setdefault(key.replace("AlifeUI_", "ALifeUI_", 1), value)
+    # Older servers can transmit generated keys instead of the original text.
+    path = os.path.join(os.path.dirname(DICT), "legacy.txt")
+    with open(path + ".tmp", "w", encoding="utf8") as out:
+        for key, value in sorted(ru_json.items()):
+            if re.fullmatch(r"IGUI_ALifeRU_[0-9a-f]{14}", key):
+                if not value or re.search(r"[\r\n\t]", value):
+                    raise ValueError(key)
+                out.write(key + "\t" + value + "\n")
+    os.replace(path + ".tmp", path)
 
 
 def main():
@@ -168,6 +185,7 @@ def main():
     extra = json.load(open(extra_path, encoding="utf-8")) if os.path.exists(extra_path) else {}
     lines.update({k: v for k, v in extra.items() if k.startswith(("IGUI_ALifeBoot_", "IGUI_ALifeName_"))})
     lines.update({k: v for k, v in ru_strings.items() if k.startswith(PREFIX + "overlay_")})
+    lines.update(TAB_LABELS)
     with open(os.path.join(os.path.dirname(__file__), "combat_fallback.json"), encoding="utf8") as f:
         for source, value in json.load(f).items():
             lines.setdefault("combat:" + source, value)
@@ -184,6 +202,7 @@ def main():
         del ru_json[k]
     ru_json.update(extra)
     ru_json.update(ru_strings)
+    write_ui_fallbacks(ru_json)
     tmp = RU_JSON + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(ru_json, f, ensure_ascii=False, indent=2)

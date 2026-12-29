@@ -55,6 +55,18 @@ def verify_lua_structure(en_text, ru_text, used):
 
 
 def main():
+    # Older co-op servers send dialogue keys when the server translator is absent.
+    with open(os.path.join(MOD_OUT, "42.20/media/lua/shared/Translate/RU/IG_UI.json"), encoding="utf8") as f:
+        ui = json.load(f)
+    with open(os.path.join(os.path.dirname(DICT), "legacy.txt"), encoding="utf8") as f:
+        legacy = dict(line.rstrip("\n").split("\t", 1) for line in f)
+    expected = {k: v for k, v in ui.items() if re.fullmatch(r"IGUI_ALifeRU_[0-9a-f]{14}", k)}
+    if not expected or legacy != expected:
+        raise ValueError("Legacy dialogue fallback does not match IG_UI.json")
+    for key in ui:
+        if key.startswith("IGUI_AlifeUI_") and key.replace("AlifeUI_", "ALifeUI_", 1) not in ui:
+            raise ValueError("Missing case-sensitive UI alias: " + key)
+    print("Verified legacy dialogue keys:", len(legacy))
     with open(os.path.join(MOD_OUT, "42.20/media/lua/shared/Translate/RU/IG_UI.json"), encoding="utf8") as f:
         ru_strings = json.load(f)
     with open(DICT, encoding="utf8") as f:

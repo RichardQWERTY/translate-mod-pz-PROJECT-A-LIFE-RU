@@ -1,6 +1,7 @@
 """Integration test for A-Life's radio/scene loaders. Requires lupa (Lua 5.1)."""
 import argparse
 import os
+import re
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
@@ -42,6 +43,18 @@ def main():
         g.dataDir = str(SOURCE) + "/"
         g.root = str(root) + "/"
         g.boot = str(mod / "42.20/media/lua/shared/ProjectALife_RU/Boot.lua")
+        if not args.fixture:
+            # A-Life can move the station if another mod has claimed 99.6.
+            lua.execute('function require() end; dofile(dataDir .. "../../Radio/ALifeRadioFreq.lua")')
+            radio = g.ProjectALife.RadioFreq
+            radio.shift = lua.table_from({"from": "99.6", "to": "101.2"})
+            announcements = [k for k in values if k.startswith("r:") and
+                             re.search(r"ninety[- ]nine (?:point )?six\b", k, re.I)]
+            for key in announcements + ["p:99.6 FM"]:
+                if key in values:
+                    shifted = radio.relabel(values[key])
+                    assert "101.2" in shifted and "99.6" not in shifted, (key, shifted)
+            print("Station frequency changes:", len(announcements))
         g.expected = lua.table_from({k: values.get(k, en) for k, (_, en) in items.items()})
         lua.execute("""
             function getModFileReader(id, path)

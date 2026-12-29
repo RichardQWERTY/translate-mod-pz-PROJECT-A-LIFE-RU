@@ -59,13 +59,23 @@ local function lookup(key)
     if type(getTextOrNull) == "function" then
         local ok, value = pcall(getTextOrNull, key)
         if ok and type(value) == "string" and value ~= "" and value ~= key then return value end
-        return nil
     end
     if type(getText) == "function" then
         local ok, value = pcall(getText, key)
         if ok and type(value) == "string" and value ~= "" and value ~= key then return value end
     end
     return nil
+end
+
+local legacy
+local function displayText(text)
+    if type(text) ~= "string" then return text end
+    if dictionary[text] then return dictionary[text] end
+    if not string.match(text, "^IGUI_ALifeRU_%x+$") then return text end
+    local value = lookup(text)
+    if value then return value end
+    if not legacy then legacy = readDictionary("alife_ru/legacy.txt") or {} end
+    return legacy[text] or text
 end
 
 local function T(key)
@@ -229,6 +239,14 @@ local function installSpeech()
     local streets = L("IGUI_ALifeBoot_streets")
     local weekdays = L("IGUI_ALifeBoot_weekdays")
     local letters = L("IGUI_ALifeBoot_unit_letters")
+    local companyNames = L("IGUI_ALifeBoot_companies")
+    local militaryWords = {}
+    for i, word in ipairs({"Alpha", "Bravo", "Charlie", "Delta", "Echo", "Hotel"}) do
+        militaryWords[word] = companyNames[i]
+    end
+    for i, word in ipairs({"One", "Two", "Three", "Four", "Five", "Six"}) do
+        militaryWords[word] = tostring(i)
+    end
 
     Speech.addressForms = addressForms()
     Speech.names = names
@@ -241,11 +259,17 @@ local function installSpeech()
             local raw = tostring(vars[key])
             return townName(raw) or raw
         end
-        if key == "town" then
+        local nearby = (key == "address" or key == "street")
+            and type(Speech.realPlaces) == "function" and Speech.realPlaces()
+        if key == "town" or nearby then
             local near = nil
             if type(Speech.nearestTown) == "function" then
                 local ok, found = pcall(Speech.nearestTown, sx, sy)
                 if ok then near = found end
+            end
+            if nearby then
+                if type(near) ~= "string" or near == "" then return T("IGUI_ALifeBoot_local_" .. key) end
+                return string.format(T("IGUI_ALifeBoot_near_" .. key), townName(near) or near)
             end
             return townName(near) or T("IGUI_ALifeBoot_val_here")
         end
@@ -277,7 +301,8 @@ local function installSpeech()
         if key == "unit" or key == "callsign" then
             if type(Speech.military) == "function" and Speech.military(shell)
                 and type(Speech.militaryCallsign) == "function" then
-                return Speech.militaryCallsign()
+                local call = Speech.militaryCallsign()
+                return (string.gsub(call, "%a+", function(word) return militaryWords[word] or word end))
             end
             local letter = letters[rand(#letters) + 1] or "A"
             return tostring(1 + rand(9)) .. "-" .. letter .. "-" .. tostring(10 + rand(80))
@@ -525,11 +550,53 @@ local function localizePayload(payload)
     if type(payload) ~= "table" then return end
     for _, key in ipairs({"text", "label", "prompt", "hint", "message"}) do
         local value = payload[key]
-        if type(value) == "string" and dictionary[value] then payload[key] = dictionary[value] end
+        if type(value) == "string" then payload[key] = displayText(value) end
     end
     for _, key in ipairs({"choices", "options"}) do
         if type(payload[key]) == "table" then
             for _, row in ipairs(payload[key]) do localizePayload(row) end
+        end
+    end
+    if type(payload.dlgTrees) == "table" then localizePayload(payload.dlgTrees) end
+    if type(payload.offer) == "table" then
+        for _, rows in pairs(payload.offer) do
+            if type(rows) == "table" then
+                for _, row in ipairs(rows) do localizePayload(row) end
+            end
+        end
+    end
+end
+
+-- A remote server may send English or old translation keys. Only change
+-- visible labels, never the tab names or IDs used to route a selection.
+local function installClient(pal)
+    local trees = pal.UI2TalkTrees
+    if trees and trees.labels then
+        trees.labels.Info = lookup("IGUI_ALifeUI_7c86f8b35bc59c3d") or dictionary["tab:Info"] or trees.labels.Info
+        trees.labels.Trade = lookup("IGUI_ALifeUI_0e2f37f737bdb1c2") or dictionary["tab:Trade"] or trees.labels.Trade
+        trees.labels.Tasks = lookup("IGUI_ALifeUI_0e26330d357b44bc") or dictionary["tab:Tasks"] or trees.labels.Tasks
+    end
+    if trees then
+        for _, name in ipairs({"promptRows", "runRows"}) do
+            local original = trees[name]
+            if type(original) == "function" and not trees["ru_" .. name] then
+                trees[name] = function(win, topic)
+                    local rows = original(win, topic)
+                    for _, row in ipairs(rows) do row.text = displayText(row.text) end
+                    return rows
+                end
+                trees["ru_" .. name] = true
+            end
+        end
+    end
+    for _, name in ipairs({"TalkMenu", "UI2Talk", "TalkCinema"}) do
+        local window = pal[name] and pal[name].Window
+        if window and type(window.append) == "function" and window.append ~= window.ruAppend then
+            local append = window.append
+            window.ruAppend = function(self, text, speaker)
+                return append(self, displayText(text), speaker)
+            end
+            window.append = window.ruAppend
         end
     end
 end
@@ -547,6 +614,7 @@ end
 local function installAll()
     if not ProjectALife or not loadDictionary() then return end
     installDialogue(ProjectALife)
+    installClient(ProjectALife)
     installSend(ProjectALife.TreeServer)
     installSend(ProjectALife.AnswerChannel)
     local talk = ProjectALife.Talk

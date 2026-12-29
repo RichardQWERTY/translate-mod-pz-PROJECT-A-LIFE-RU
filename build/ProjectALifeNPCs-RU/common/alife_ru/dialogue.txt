@@ -22026,10 +22026,15 @@ IGUI_ALifeBoot_addr_himself	сам|сама
 IGUI_ALifeBoot_addr_his	его|её
 IGUI_ALifeBoot_addr_mister	мистер|мисс
 IGUI_ALifeBoot_addr_sir	сэр|мэм
+IGUI_ALifeBoot_companies	Альфа|Браво|Чарли|Дельта|Эхо|Отель
 IGUI_ALifeBoot_hint_badge	ЗНАЧОК
 IGUI_ALifeBoot_hint_rep	РЕП %d
+IGUI_ALifeBoot_local_address	дом неподалёку
+IGUI_ALifeBoot_local_street	переулок неподалёку
 IGUI_ALifeBoot_months	января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря
 IGUI_ALifeBoot_names	Дэнни|Рэй|Эрл|Бобби|Лайл|Тревис|Кёртис|Дейл|Уэнделл|Хэнк|Джимми|Лютер|Дарлин|Тэмми|Лоретта|Бренда|Шелби|Рут|Карла|Джолин|Мисси|Дотти|Фэй|Лиза
+IGUI_ALifeBoot_near_address	дом в районе города %s
+IGUI_ALifeBoot_near_street	переулок в районе города %s
 IGUI_ALifeBoot_risk_rep	Нужно их доверие
 IGUI_ALifeBoot_risk_skill	Нужен навык «%s»
 IGUI_ALifeBoot_streets	шоссе Дикси|Мейн-стрит|Рейлроуд-авеню|Чёрч-стрит|Роузвуд-роуд|Элм-стрит|Олд-Милл-роуд|Ридж-роуд|Уотер-стрит|Хилл-стрит|Нокс-лейн|Пайк-роуд
@@ -66522,6 +66527,9 @@ stayed for stubbornness	остался из упрямства
 still think about the cart	до сих пор думаю о той тележке
 stone walls... heavy doors, a cellar	каменные стены... тяжёлые двери, подвал
 survival is mostly routine	выживание — это в основном рутина
+tab:Info	Инфо
+tab:Tasks	Задания
+tab:Trade	Торговля
 take a proper look, please	посмотри как следует, прошу
 take care of yourself	береги себя
 talk keeps people alive	разговор людей живыми держит
