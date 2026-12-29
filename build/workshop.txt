@@ -1,21 +1,34 @@
 version=1
 title=Project A-Life [RU] — русский перевод
-description=Русский перевод мода Project A-Life [ALIFE NPCS] (автор оригинала — Vice).
+description=[b]Русский перевод [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3803984183]Project A-Life[/url] для Project Zomboid Build 42.[/b]
 description=
-description=Версия 2.4.0. Добавлены 7 402 боевые реплики: команды, предупреждения об орде, реакции на ранения, просьбы о помощи и крики при перезарядке.
-description=Также переведены интерфейс, журнал, настройки песочницы, названия предметов, диалоги, торг, приказы, задания и реплики посетителей.
-description=При ручном обновлении удалите старую папку перевода целиком. В кооперативе включите перевод на сервере и у игроков. Сервер отправляет русские реплики всем игрокам.
+description=О чём спорят выжившие за стеной? Кого разыскивают по радио? В версии [b]2.5.0[/b] можно читать по-русски и разговоры между NPC, и передачи округа Нокс — от полицейских переговоров до ночных звонков в студию.
 description=
-description=ТРЕБОВАНИЯ:
-description=— мод Project A-Life [ALIFE NPCS] версии 1.5.5 или новее;
-description=— язык игры должен быть выставлен на «Русский» (Options → Language), иначе файлы интерфейсного перевода не читаются;
-description=— этот мод должен загружаться ПОСЛЕ базового. В Build 42 менеджер модов делает это сам (в mod.info прописаны require и loadModAfter), но если перевод оказался выше базового мода — перетащите его вниз.
+description=[h2]Что переведено[/h2]
+description=[list]
+description=[*][b]Радио:[/b] 9 601 реплика, 497 имён и позывных.
+description=[*][b]Разговоры между NPC:[/b] 34 598 реплик в сценках.
+description=[*][b]Общение с выжившими:[/b] знакомства, торговля, просьбы о помощи, приказы, задания и варианты ответа.
+description=[*][b]Бой:[/b] 7 402 реплики, включая предупреждения об орде, команды и крики раненых.
+description=[*][b]Интерфейс:[/b] журнал, конструктор фракций и NPC, предметы, настройки песочницы и подсказки.
+description=[/list]
+description=Перевод меняет текст. Озвучка и часть фоновых реплик остаются на английском. Файлы оригинала сохраняются без изменений.
 description=
-description=Оригинальный мод не изменяется. Озвучка, радио, сценки между NPC и часть фоновых реплик остаются на английском.
+description=[h2]Установка[/h2]
+description=[olist]
+description=[*]Подпишитесь на [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3803984183]оригинальный мод от Vice[/url] версии 1.5.5 или новее и на этот перевод.
+description=[*]Включите оба мода. В порядке загрузки сначала должен идти [b]Project A-Life[/b], затем [b]Project A-Life [RU][/b].
+description=[*]Выберите русский язык в настройках игры и перезапустите Project Zomboid.
+description=[/olist]
+description=[b]Для кооператива:[/b] обновите оба мода на сервере и у игроков, затем перезапустите сервер. Сервер отправляет русские реплики всем игрокам независимо от языка их интерфейса.
 description=
-description=Russian translation of Project A-Life: UI, sandbox options, tasks and NPC dialogue. Requires Project A-Life [ALIFE NPCS] 1.5.5+, Russian game language and this mod loaded after the base mod. In multiplayer, the server sends Russian dialogue to all players.
+description=[h2]Если что-то пошло не так[/h2]
+description=В версии 2.5.0 исправлено отображение служебных ключей вместо ответов при торговле. Если раньше вы ставили перевод вручную, удалите старую копию перевода из папки Zomboid/mods, чтобы она не конфликтовала с версией из Мастерской.
 description=
-description=Автор перевода: про — steamcommunity.com/id/qwertypepega
-description=Оригинал: Vice — Project A-Life [ALIFE NPCS].
+description=Заметили непереведённую фразу или странные символы? Пришлите скриншот в [url=https://steamcommunity.com/workshop/filedetails/discussion/3856122349/581691347362231188/]обсуждение ошибок[/url]. Укажите версию A-Life и режим игры: одиночный или кооператив.
+description=
+description=Оригинал — Vice. Перевод — [url=https://steamcommunity.com/id/qwertypepega]про[/url].
+description=
+description=[i]Russian text translation for Project A-Life 1.5.5+. Includes radio broadcasts, NPC conversations, combat lines and UI. Load after the original mod. In multiplayer, the server sends Russian dialogue to all players.[/i]
 tags=Build 42;Translations
 visibility=0

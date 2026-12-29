@@ -1,8 +1,8 @@
 name=Project A-Life [RU]
 id=ProjectALifeNPCs_RU
 author=про
-modversion=2.4.0
+modversion=2.5.0
 versionMin=42.21.0
 require=ProjectALifeNPCs
 loadModAfter=ProjectALifeNPCs
-description=Русский перевод Project A-Life: интерфейс, диалоги NPC, задания и боевые реплики. Требует Project A-Life [ALIFE NPCS] 1.5.5+ и русский язык игры. В кооперативе включите перевод и на сервере.
+description=Project A-Life на русском: радиопередачи, разговоры выживших, задания, торговля, боевые команды и интерфейс. Включите после Project A-Life [ALIFE NPCS] 1.5.5+ и выберите русский язык игры. В кооперативе включите перевод и на сервере.
